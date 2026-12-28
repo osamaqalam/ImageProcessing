@@ -40,6 +40,15 @@ public interface IImageService
     /// <param name="scale"> Scale of the resizing </param>
     /// <param name="interpolationMethod"> Choose between NearestNeighbor and Bilinear </param>
     /// <returns> resized image as BitmapImage</returns>
-    public BitmapImage Resize(BitmapImage source, double scale, String interpolationMethod);
+    BitmapImage Resize(BitmapImage source, double scale, String interpolationMethod);
 
+    /// <summary>
+    /// Apply linear spatial filtering on greyscale image
+    /// </summary>
+    /// <param name="source">image to filter</param>
+    /// <param name="kernel">2d array to use in applying the filter. assumed to be of odd size.</param>
+    /// <remarks> For an image f of size M×N and a kernel w of size m×n with m = 2a+1, n = 2b+1 (odd sizes, a and b nonnegative integers):
+    /// [$$] g(x, y) = \sum_{s=-a}^{a}\sum_{t=-b}^{ b}w(s, t)\, f(x + s, y + t)[/ $$] </remarks>
+    /// <returns></returns>
+    BitmapImage Filter(BitmapImage source, int[][] kernel)
 }

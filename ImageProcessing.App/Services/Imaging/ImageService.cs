@@ -239,4 +239,103 @@ public class ImageService : IImageService
         return bitmapImage;
     }
 
+    /// <inheritdoc/>
+    public BitmapImage Filter(BitmapImage source, int[][] kernel)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        if (kernel.Length == 0)
+            throw new ArgumentException("Kernel must not be empty.", nameof(kernel));
+        if (kernel[0] is null)
+            throw new ArgumentException("Kernel rows must not be null.", nameof(kernel));
+
+        int kernelWidth = kernel[0].Length;
+        if (kernelWidth == 0)
+            throw new ArgumentException("Kernel rows must not be empty.", nameof(kernel));
+
+        for (int i = 0; i < kernel.Length; i++)
+        {
+            if (kernel[i] is null)
+                throw new ArgumentException($"Kernel row {i} must not be null.", nameof(kernel));
+            if (kernel[i].Length != kernelWidth)
+                throw new ArgumentException("Kernel must not be jagged (all rows must have the same length).", nameof(kernel));
+        }
+
+        using var imageStream = new MemoryStream(); // store the image in bytes
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        encoder.Save(imageStream);
+        imageStream.Position = 0;
+
+        using var sourceImage = Image.Load<Rgba32>(imageStream);
+        using Image<Rgba32> filteredImage = new Image<Rgba32>(source.PixelWidth, source.PixelHeight);
+
+        int a = (kernel.Length - 1) / 2;
+        int b = (kernel[0].Length - 1) / 2;
+
+        float[][] normalizedKernel = NormalizeKernel(kernel);
+
+        for (int x = 0; x < source.PixelWidth; x++)
+        {
+            for (int y = 0; y < source.PixelHeight; y++)
+            {
+                float sum = 0;
+                // Vertical offset
+                for (int t = -a; t <= a; t++)
+                {
+                    // Horizontal offset
+                    for (int s = -b; s <= b; s++)
+                    {
+                        int sx = x + s;
+                        int ty = y + t;
+
+                        // Assuming the image is grayscale so we can check any channel (R, G, or B)
+                        int pixel = (sx >= 0 && ty >= 0 && sx < source.PixelWidth && ty < source.PixelHeight) 
+                            ? sourceImage[sx, ty].R 
+                            : 0;
+                        // Adding a and b to indeces because formula assumes the center of the kernel to be 0,0 but it isn't the case with normal arrays
+                        sum += normalizedKernel[t+a][s+b]*pixel;
+                    }
+                }
+                byte clampedFilteredVal = (byte)Math.Clamp(sum, 0, 255);
+                filteredImage[x, y] = new Rgba32(clampedFilteredVal, clampedFilteredVal, clampedFilteredVal, 255);
+            }
+        }
+        // Convert back to BitmapImage
+        var bitmapImage = new BitmapImage();
+        using (var outputStream = new MemoryStream())
+        {
+            filteredImage.Save(outputStream, new PngEncoder());
+            outputStream.Position = 0;
+
+            bitmapImage.BeginInit();
+            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+            bitmapImage.StreamSource = outputStream;
+            bitmapImage.EndInit();
+            bitmapImage.Freeze();
+        }
+
+        return bitmapImage;
+    }
+
+    #region Private Methods
+    private static float[][] NormalizeKernel(int[][] kernel)
+    {
+        float[][] normalized = new float[kernel.Length][];
+        for(int i = 0; i < kernel.Length; i++)
+            normalized[i] = new float[kernel[0].Length];
+
+        // Calculate the total of all values in the kernel
+        float total = 0;
+        foreach(int[] row in kernel)
+            foreach(int val in row)
+                total += val;
+
+        // Normalize the kernel
+        for (int i = 0; i < kernel.Length; i++)
+            for (int j = 0; j < kernel[i].Length; j++)
+                normalized[i][j] = (1/total)*kernel[i][j];
+
+        return normalized;
+    }
+    #endregion
 }
