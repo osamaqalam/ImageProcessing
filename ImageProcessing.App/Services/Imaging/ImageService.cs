@@ -22,52 +22,33 @@ public class ImageService : IImageService
     /// <returns></returns>
     public BitmapImage ConvertToBinary(BitmapImage source, String thresholdingType, int rangeStart, int rangeEnd)
     {
-        // Convert BitmapImage to ImageSharp's Image<Rgba32>
-        using var imageStream = new MemoryStream(); // store the image in bytes
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(source));
-        encoder.Save(imageStream);
-        imageStream.Position = 0;
-
-        using var image = Image.Load<Rgba32>(imageStream);
+        using var sourceImage = ToImageRgba32(source);
 
         if (thresholdingType == "InRange")
         {
-            for (int i = 0; i < image.Width; i++)
+            for (int i = 0; i < sourceImage.Width; i++)
             {
-                for (int j = 0; j < image.Height; j++)
+                for (int j = 0; j < sourceImage.Height; j++)
                 {
                     // Assuming the image is grayscale so we can check any channel (R, G, or B)
-                    image[i, j] = (image[i, j].R >= rangeStart && image[i, j].R <= rangeEnd) ? new Rgba32(255, 255, 255, 255) : new Rgba32(0, 0, 0, 255);
+                    sourceImage[i, j] = (sourceImage[i, j].R >= rangeStart && sourceImage[i, j].R <= rangeEnd) ? new Rgba32(255, 255, 255, 255) : new Rgba32(0, 0, 0, 255);
                 }
             }
         }
 
         else if (thresholdingType == "OutRange")
         {
-             for (int i = 0; i < image.Width; i++)
+             for (int i = 0; i < sourceImage.Width; i++)
             {
-                for (int j = 0; j < image.Height; j++)
+                for (int j = 0; j < sourceImage.Height; j++)
                 {
                     // Assuming the image is grayscale so we can check any channel (R, G, or B)
-                    image[i, j] = (image[i, j].R >= rangeStart && image[i, j].R <= rangeEnd) ? new Rgba32(0, 0, 0, 255) : new Rgba32(255, 255, 255, 255);
+                    sourceImage[i, j] = (sourceImage[i, j].R >= rangeStart && sourceImage[i, j].R <= rangeEnd) ? new Rgba32(0, 0, 0, 255) : new Rgba32(255, 255, 255, 255);
                 }
             }
         }
-        // Convert back to BitmapImage
-        var bitmapImage = new BitmapImage();
-        using (var outputStream = new MemoryStream())
-        {
-            image.Save(outputStream, new PngEncoder());
-            outputStream.Position = 0;
+        return ToBitmapImage(sourceImage);
 
-            bitmapImage.BeginInit();
-            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-            bitmapImage.StreamSource = outputStream;
-            bitmapImage.EndInit();
-            bitmapImage.Freeze();
-        }
-        return bitmapImage;
     }
 
     public ImageData LoadImage(string path)
@@ -94,18 +75,12 @@ public class ImageService : IImageService
     /// <returns></returns>
     public BitmapImage ConvertToGrayscale(BitmapImage source)
     {
-        // Convert BitmapImage to ImageSharp's Image<Rgba32>
-        using var imageStream = new MemoryStream(); // store the image in bytes
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(source));
-        encoder.Save(imageStream);
-        imageStream.Position = 0;
+        using var sourceImage = ToImageRgba32(source);
 
-        using var image = Image.Load<Rgba32>(imageStream);
         //image.Mutate(x => x.Grayscale()); // the conversion using the library
 
         // Convert to grayscale without using library
-        image.Mutate(c => c.ProcessPixelRowsAsVector4(row =>
+        sourceImage.Mutate(c => c.ProcessPixelRowsAsVector4(row =>
         {
             for (int x = 0; x < row.Length; x++)
             {
@@ -124,20 +99,7 @@ public class ImageService : IImageService
 
         ));
 
-        // Convert back to BitmapImage
-        var bitmapImage = new BitmapImage();
-        using (var outputStream = new MemoryStream())
-        {
-            image.Save(outputStream, new PngEncoder());
-            outputStream.Position = 0;
-
-            bitmapImage.BeginInit();
-            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-            bitmapImage.StreamSource = outputStream;
-            bitmapImage.EndInit();
-            bitmapImage.Freeze();
-        }
-        return bitmapImage;
+        return ToBitmapImage(sourceImage);
     }
 
     /// <summary>
@@ -149,14 +111,8 @@ public class ImageService : IImageService
     /// <returns> resized image as BitmapImage</returns>
     public BitmapImage Resize(BitmapImage source, double scale, String interpolationMethod = "NearestNeighbor")
     {
-        using var imageStream = new MemoryStream(); // store the image in bytes
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(source));
-        encoder.Save(imageStream);
-        imageStream.Position = 0;
-
-        using var sourceImage = Image.Load<Rgba32>(imageStream);
-        Image<Rgba32> resizedImage = new Image<Rgba32>((int)(source.PixelWidth*scale), (int)(source.PixelHeight*scale));
+        using var sourceImage = ToImageRgba32(source);
+        using Image<Rgba32> resizedImage = new Image<Rgba32>((int)(source.PixelWidth*scale), (int)(source.PixelHeight*scale));
 
         if(interpolationMethod == "NearestNeighbor")
         for (int i = 0; i < resizedImage.Width; i++)
@@ -223,56 +179,21 @@ public class ImageService : IImageService
         //        Mode = ResizeMode.Max
         //    }));
 
-        // Convert back to BitmapImage
-        var bitmapImage = new BitmapImage();
-        using (var outputStream = new MemoryStream())
-        {
-            resizedImage.Save(outputStream, new PngEncoder());
-            outputStream.Position = 0;
+        return ToBitmapImage(resizedImage);
 
-            bitmapImage.BeginInit();
-            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-            bitmapImage.StreamSource = outputStream;
-            bitmapImage.EndInit();
-            bitmapImage.Freeze();
-        }
-        return bitmapImage;
     }
 
     /// <inheritdoc/>
     public BitmapImage Filter(BitmapImage source, int[][] kernel)
     {
-        ArgumentNullException.ThrowIfNull(kernel);
-        if (kernel.Length == 0)
-            throw new ArgumentException("Kernel must not be empty.", nameof(kernel));
-        if (kernel[0] is null)
-            throw new ArgumentException("Kernel rows must not be null.", nameof(kernel));
 
-        int kernelWidth = kernel[0].Length;
-        if (kernelWidth == 0)
-            throw new ArgumentException("Kernel rows must not be empty.", nameof(kernel));
+        float[][] normalizedKernel = KernelOperations.Normalize(kernel);
 
-        for (int i = 0; i < kernel.Length; i++)
-        {
-            if (kernel[i] is null)
-                throw new ArgumentException($"Kernel row {i} must not be null.", nameof(kernel));
-            if (kernel[i].Length != kernelWidth)
-                throw new ArgumentException("Kernel must not be jagged (all rows must have the same length).", nameof(kernel));
-        }
-
-        using var imageStream = new MemoryStream(); // store the image in bytes
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(source));
-        encoder.Save(imageStream);
-        imageStream.Position = 0;
-
-        using var sourceImage = Image.Load<Rgba32>(imageStream);
+        using var sourceImage = ToImageRgba32(source);
         using Image<Rgba32> filteredImage = new Image<Rgba32>(source.PixelWidth, source.PixelHeight);
 
-        int a = (kernel.Length - 1) / 2;
-        int b = (kernel[0].Length - 1) / 2;
-
-        float[][] normalizedKernel = NormalizeKernel(kernel);
+        int a = (normalizedKernel.Length - 1) / 2;
+        int b = (normalizedKernel[0].Length - 1) / 2;
 
         for (int x = 0; x < source.PixelWidth; x++)
         {
@@ -300,11 +221,38 @@ public class ImageService : IImageService
                 filteredImage[x, y] = new Rgba32(clampedFilteredVal, clampedFilteredVal, clampedFilteredVal, 255);
             }
         }
-        // Convert back to BitmapImage
+        
+        return ToBitmapImage(filteredImage);
+    }
+
+    #region Private Methods
+    /// <summary>
+    /// Converts a WPF BitmapImage into an ImageSharp Image<Rgba32>
+    /// </summary>
+    /// <param name="source">BitmapImage to convert</param>
+    /// <returns>ImageSharp Image<Rgba32></returns>
+    private static Image<Rgba32> ToImageRgba32(BitmapImage source)
+    {
+        using var imageStream = new MemoryStream(); // store the image in bytes
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        encoder.Save(imageStream);
+        imageStream.Position = 0;
+
+        return Image.Load<Rgba32>(imageStream);
+    }
+
+    /// <summary>
+    /// Converts a ImageSharp Image<Rgba32> to a WPF BitmapImage
+    /// </summary>
+    /// <param name="image">ImageSharp Image<Rgba32></param>
+    /// <returns></returns>
+    private static BitmapImage ToBitmapImage(Image<Rgba32> image)
+    {
         var bitmapImage = new BitmapImage();
         using (var outputStream = new MemoryStream())
         {
-            filteredImage.Save(outputStream, new PngEncoder());
+            image.Save(outputStream, new PngEncoder());
             outputStream.Position = 0;
 
             bitmapImage.BeginInit();
@@ -315,27 +263,6 @@ public class ImageService : IImageService
         }
 
         return bitmapImage;
-    }
-
-    #region Private Methods
-    private static float[][] NormalizeKernel(int[][] kernel)
-    {
-        float[][] normalized = new float[kernel.Length][];
-        for(int i = 0; i < kernel.Length; i++)
-            normalized[i] = new float[kernel[0].Length];
-
-        // Calculate the total of all values in the kernel
-        float total = 0;
-        foreach(int[] row in kernel)
-            foreach(int val in row)
-                total += val;
-
-        // Normalize the kernel
-        for (int i = 0; i < kernel.Length; i++)
-            for (int j = 0; j < kernel[i].Length; j++)
-                normalized[i][j] = (1/total)*kernel[i][j];
-
-        return normalized;
     }
     #endregion
 }
