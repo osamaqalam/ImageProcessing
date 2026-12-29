@@ -39,6 +39,9 @@ namespace ImageProcessing.App.Services
                 "Binarize" => new BinarizeNodeViewModel(
                     _serviceProvider.GetRequiredService<Services.Imaging.IImageService>(),
                     _outputImages),
+                "Filter" => new FilterNodeViewModel(
+                    _serviceProvider.GetRequiredService<Services.Imaging.IImageService>(),
+                    _outputImages),
                 _ => null
             };
 
@@ -91,6 +94,13 @@ namespace ImageProcessing.App.Services
                         binarizeNode.RangeStart = GetInt32Value(rangeStart);
                     if (dto.Properties.TryGetValue("RangeEnd", out var rangeEnd))
                         binarizeNode.RangeEnd = GetInt32Value(rangeEnd);
+                    break;
+
+                case FilterNodeViewModel filterNode:
+                    if (dto.Properties.TryGetValue("SelectedInImgLabel", out var filterInImg))
+                        filterNode.SelectedInImgLabel = GetStringValue(filterInImg);
+                    if (dto.Properties.TryGetValue("KernelText", out var kernelText))
+                        filterNode.KernelText = GetStringValue(kernelText);
                     break;
             }
         }

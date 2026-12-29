@@ -51,6 +51,12 @@ namespace ImageProcessing.App
                     sp.GetRequiredService<MainViewModel>().OutputImages
                 )
             );
+            services.AddTransient<FilterNodeViewModel>(sp =>
+                new FilterNodeViewModel(
+                    sp.GetRequiredService<IImageService>(),
+                    sp.GetRequiredService<MainViewModel>().OutputImages
+                )
+            );
             return services.BuildServiceProvider();
         }
     }

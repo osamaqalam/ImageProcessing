@@ -2,11 +2,8 @@ using ImageProcessing.App.Models.Flowchart;
 using ImageProcessing.App.ViewModels;
 using ImageProcessing.App.ViewModels.Flowchart;
 using ImageProcessing.App.ViewModels.Flowchart.Abstractions;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -102,6 +99,7 @@ namespace ImageProcessing.App.Services
                 GrayscaleNodeViewModel => "Grayscale",
                 ResizeNodeViewModel => "Resize",
                 BinarizeNodeViewModel => "Binarize",
+                FilterNodeViewModel => "Filter",
                 _ => "Unknown"
             };
         }
@@ -137,6 +135,13 @@ namespace ImageProcessing.App.Services
                         properties["SelectedThresholdingType"] = binarizeNode.SelectedThresholdingType;
                     properties["RangeStart"] = binarizeNode.RangeStart;
                     properties["RangeEnd"] = binarizeNode.RangeEnd;
+                    break;
+
+                case FilterNodeViewModel filterNode:
+                    if (!string.IsNullOrEmpty(filterNode.SelectedInImgLabel))
+                        properties["SelectedInImgLabel"] = filterNode.SelectedInImgLabel;
+                    if (!string.IsNullOrEmpty(filterNode.KernelText))
+                        properties["KernelText"] = filterNode.KernelText;
                     break;
             }
 

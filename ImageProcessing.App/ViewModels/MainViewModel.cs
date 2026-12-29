@@ -439,6 +439,7 @@ public class MainViewModel : ViewModelBase
         ResetCounter(typeof(GrayscaleNodeViewModel));
         ResetCounter(typeof(ResizeNodeViewModel));
         ResetCounter(typeof(BinarizeNodeViewModel));
+        ResetCounter(typeof(FilterNodeViewModel));
     }
 
     private void ResetCounter(Type nodeType)

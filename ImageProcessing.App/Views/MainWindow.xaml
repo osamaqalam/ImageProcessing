@@ -282,6 +282,31 @@
                         </Grid>
                     </DataTemplate>
 
+                    <DataTemplate DataType="{x:Type vm:FilterNodeViewModel}">
+                        <Grid>
+                            <Border Opacity="{Binding DataContext.IsExecuting,
+                            RelativeSource={RelativeSource AncestorType=Window},
+                            Converter={StaticResource BooleanToOpacityConverter}}">
+                                <flowchart:FilterNodeView>
+                                    <flowchart:FilterNodeView.Margin>
+                                        <MultiBinding Converter="{StaticResource PositionConverter}">
+                                            <Binding Path="X"/>
+                                            <Binding Path="Y"/>
+                                            <Binding Path="Width"/>
+                                            <Binding Path="Height"/>
+                                        </MultiBinding>
+                                    </flowchart:FilterNodeView.Margin>
+                                </flowchart:FilterNodeView>
+                            </Border>
+                            <Grid.InputBindings>
+                            <MouseBinding 
+                                MouseAction="LeftClick"
+                                Command="{Binding DataContext.SelectNodeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"/>
+                            </Grid.InputBindings>
+                        </Grid>
+                    </DataTemplate>
+
                 </ItemsControl.Resources>
 
             <ItemsControl.ItemsPanel>
@@ -393,6 +418,44 @@
                                     <TextBox Text="{Binding Scale, StringFormat=N2, UpdateSourceTrigger=PropertyChanged}"
                                         Width="120"/>
                                 </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+
+                        <!-- Template for Filter Node -->
+                        <DataTemplate DataType="{x:Type vm:FilterNodeViewModel}">
+                            <StackPanel Margin="10">
+                                <TextBlock Text="{Binding Label}" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
+
+                                <!-- Input Image -->
+                                <TextBlock Text="Image:" FontWeight="Bold" Margin="0,0,0,5"/>
+                                <ComboBox ItemsSource="{Binding InImgOptions}"
+                                    DisplayMemberPath="Key"
+                                    SelectedValuePath="Key"
+                                    SelectedValue="{Binding SelectedInImgLabel}"
+                                    DropDownOpened="ImageComboBox_DropDownOpened"
+                                    Margin="0,0,0,10"
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    IsEnabled="{Binding DataContext.IsExecuting, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBooleanConverter}}"/>
+
+                                <!-- Kernel -->
+                                <TextBlock Text="Kernel (one row per line, values separated by spaces):" FontWeight="Bold" Margin="0,0,0,5"/>
+                                <TextBox Text="{Binding KernelText, UpdateSourceTrigger=PropertyChanged}"
+                                    AcceptsReturn="True"
+                                    TextWrapping="NoWrap"
+                                    VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    FontFamily="Consolas"
+                                    Width="200"
+                                    Height="90"
+                                    HorizontalAlignment="Left"
+                                    IsEnabled="{Binding DataContext.IsExecuting, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBooleanConverter}}"/>
+                                <TextBlock Text="{Binding KernelError}"
+                                    Foreground="Red"
+                                    TextWrapping="Wrap"
+                                    MaxWidth="300"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,5,0,0"/>
                             </StackPanel>
                         </DataTemplate>
 
