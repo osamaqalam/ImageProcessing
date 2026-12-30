@@ -474,5 +474,66 @@ namespace ImageProcessing.Tests.Services.Imaging
         }
 
         #endregion
+
+        #region Filter Tests
+
+        [Fact]
+        public void Given3x3BoxKernel_WhenFilter_ThenReturnsFilteredImage()
+        {
+            // Arrange
+            int width = 3;
+            int height = 3;
+            int[,] kernel =
+            {
+                { 1, 1, 1 },
+                { 1, 1, 1 },
+                { 1, 1, 1 }
+            };
+
+            // Uniform 3x3 gray image with value 90.
+            // The filter normalizes the box kernel (each weight = 1/9) and zero-pads outside the image:
+            // corners see 4 pixels (4 * 90 / 9 = 40), edges see 6 pixels (6 * 90 / 9 = 60),
+            // center sees 9 pixels (9 * 90 / 9 = 90).
+            var testImage = CreateTestBitmapImage(width, height, new Rgba32(90, 90, 90, 255));
+
+            byte[,] expectedGray =
+            {
+                { 40, 60, 40 },
+                { 60, 90, 60 },
+                { 40, 60, 40 }
+            };
+
+            using var expectedImage = new Image<Rgba32>(width, height);
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    byte value = expectedGray[y, x];
+                    expectedImage[x, y] = new Rgba32(value, value, value, 255);
+                }
+            }
+
+            // Act
+            var result = _imageService.Filter(testImage, kernel);
+
+            // Assert
+            Assert.NotNull(result);
+            using var resultImage = BitmapImageToImage(result);
+            Assert.Equal(expectedImage.Width, resultImage.Width);
+            Assert.Equal(expectedImage.Height, resultImage.Height);
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Assert.Equal(expectedImage[x, y].R, resultImage[x, y].R);
+                    Assert.Equal(expectedImage[x, y].G, resultImage[x, y].G);
+                    Assert.Equal(expectedImage[x, y].B, resultImage[x, y].B);
+                    Assert.Equal(expectedImage[x, y].A, resultImage[x, y].A);
+                }
+            }
+        }
+
+        #endregion
     }
 }

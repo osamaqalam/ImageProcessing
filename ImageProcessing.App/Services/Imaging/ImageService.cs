@@ -184,16 +184,16 @@ public class ImageService : IImageService
     }
 
     /// <inheritdoc/>
-    public BitmapImage Filter(BitmapImage source, int[][] kernel)
+    public BitmapImage Filter(BitmapImage source, int[,] kernel)
     {
 
-        float[][] normalizedKernel = KernelOperations.Normalize(kernel);
+        float[,] normalizedKernel = KernelOperations.Normalize(kernel);
 
         using var sourceImage = ToImageRgba32(source);
         using Image<Rgba32> filteredImage = new Image<Rgba32>(source.PixelWidth, source.PixelHeight);
 
-        int a = (normalizedKernel.Length - 1) / 2;
-        int b = (normalizedKernel[0].Length - 1) / 2;
+        int a = (normalizedKernel.GetLength(0) - 1) / 2;
+        int b = (normalizedKernel.GetLength(1) - 1) / 2;
 
         for (int x = 0; x < source.PixelWidth; x++)
         {
@@ -213,8 +213,8 @@ public class ImageService : IImageService
                         int pixel = (sx >= 0 && ty >= 0 && sx < source.PixelWidth && ty < source.PixelHeight) 
                             ? sourceImage[sx, ty].R 
                             : 0;
-                        // Adding a and b to indeces because formula assumes the center of the kernel to be 0,0 but it isn't the case with normal arrays
-                        sum += normalizedKernel[t+a][s+b]*pixel;
+                        // Adding a and b to indices because formula assumes the center of the kernel to be 0,0 but it isn't the case with normal arrays
+                        sum += normalizedKernel[t + a, s + b] * pixel;
                     }
                 }
                 byte clampedFilteredVal = (byte)Math.Clamp(sum, 0, 255);

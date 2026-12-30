@@ -48,7 +48,7 @@ public interface IImageService
     /// <param name="source">image to filter</param>
     /// <param name="kernel">2d array to use in applying the filter. assumed to be of odd size.</param>
     /// <remarks> For an image f of size M×N and a kernel w of size m×n with m = 2a+1, n = 2b+1 (odd sizes, a and b nonnegative integers):
-    /// [$$] g(x, y) = \sum_{s=-a}^{a}\sum_{t=-b}^{ b}w(s, t)\, f(x + s, y + t)[/ $$] </remarks>
+    /// [$$] g(x, y) = \sum_{t=-a}^{a}\sum_{s=-b}^{ b}w(t, s)\, f(x + s, y + t)[/ $$] </remarks>
     /// <returns></returns>
-    BitmapImage Filter(BitmapImage source, int[][] kernel);
+    BitmapImage Filter(BitmapImage source, int[,] kernel);
 }

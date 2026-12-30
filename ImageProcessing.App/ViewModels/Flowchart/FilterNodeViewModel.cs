@@ -60,7 +60,7 @@ namespace ImageProcessing.App.ViewModels.Flowchart
             if (SelectedInImgLabel != null && OutputImages != null
                 && OutputImages.TryGetValue(SelectedInImgLabel, out ImageNodeData imageNodeData)
                 && imageNodeData.Image != null
-                && TryParseKernel(out int[][] kernel))
+                && TryParseKernel(out int[,] kernel))
             {
                 OutputImage = _imageService.Filter(imageNodeData.Image, kernel);
             }
@@ -71,14 +71,14 @@ namespace ImageProcessing.App.ViewModels.Flowchart
             KernelError = TryParseKernel(out _, out string? error) ? null : error;
         }
 
-        private bool TryParseKernel(out int[][] kernel)
+        private bool TryParseKernel(out int[,] kernel)
         {
             return TryParseKernel(out kernel, out _);
         }
 
-        private bool TryParseKernel(out int[][] kernel, out string? error)
+        private bool TryParseKernel(out int[,] kernel, out string? error)
         {
-            kernel = Array.Empty<int[]>();
+            kernel = new int[0, 0];
 
             if (string.IsNullOrWhiteSpace(KernelText))
             {
@@ -142,7 +142,11 @@ namespace ImageProcessing.App.ViewModels.Flowchart
                 return false;
             }
 
-            kernel = rows.ToArray();
+            kernel = new int[rows.Count, width];
+            for (int i = 0; i < rows.Count; i++)
+                for (int j = 0; j < width; j++)
+                    kernel[i, j] = rows[i][j];
+
             error = null;
             return true;
         }
